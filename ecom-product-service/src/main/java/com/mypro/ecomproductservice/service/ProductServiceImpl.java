@@ -49,19 +49,15 @@ public class ProductServiceImpl implements ProductService {
         product.setPrice(productDto.getPrice());
         product.setCategory(productDto.getCategory());
         product.setStock(productDto.getStock());
-
         Product updatedProduct = productRepository.save(product);
-
         return convertToDto(updatedProduct);
     }
 
     @Override
     public void deleteProduct(Long id) {
-
         if (!productRepository.existsById(id)) {
             throw new RuntimeException("Product not found: " + id);
         }
-
         productRepository.deleteById(id);
     }
 
@@ -72,7 +68,6 @@ public class ProductServiceImpl implements ProductService {
         productDto.setPrice(product.getPrice());
         productDto.setCategory(product.getCategory());
         productDto.setStock(product.getStock());
-
         return productDto;
     }
 }

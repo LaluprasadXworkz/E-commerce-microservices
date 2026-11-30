@@ -1,10 +1,18 @@
+
 package com.mypro.ecomorderservice.service;
 
 import com.mypro.ecomorderservice.client.ProductClient;
 import com.mypro.ecomorderservice.dto.CreateOrderRequest;
 import com.mypro.ecomorderservice.dto.ProductDto;
 import com.mypro.ecomorderservice.entity.Order;
+import com.mypro.ecomorderservice.exception.OrderNotFoundException;
+import com.mypro.ecomorderservice.exception.ProductNotFoundException;
+import com.mypro.ecomorderservice.exception.ProductServiceUnavailableException;
+import com.mypro.ecomorderservice.exception.ProductServiceErrorException;
 import com.mypro.ecomorderservice.repository.OrderRepository;
+
+import feign.FeignException;
+import feign.RetryableException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,11 +26,37 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
     private final ProductClient productClient;
+    private final ProductServiceCaller productServiceCaller;
 
     @Override
     public Order placeOrder(CreateOrderRequest request) {
-        ProductDto product = productClient.getProductById(request.getProductId());
-        BigDecimal totalAmount = product.getPrice().multiply(BigDecimal.valueOf(request.getQuantity()));
+
+        ProductDto product;
+
+        try {
+            product = productServiceCaller.getProductById(request.getProductId());
+
+        } catch (RetryableException ex) {
+            throw new ProductServiceUnavailableException(
+                    "Product Service is unavailable or timed out", ex);
+
+        } catch (FeignException.NotFound ex) {
+            throw new ProductNotFoundException(
+                    "Product not found with id: " + request.getProductId());
+
+        } catch (FeignException ex) {
+
+            if (ex.status() >= 500 || ex.status() == -1) {
+                throw new ProductServiceErrorException(
+                        "Product Service returned an error", ex);
+            }
+
+            throw ex;
+        }
+
+        BigDecimal totalAmount = product.getPrice()
+                .multiply(BigDecimal.valueOf(request.getQuantity()));
+
         Order order = new Order();
         order.setProductId(product.getId());
         order.setProductName(product.getProductName());
@@ -30,12 +64,15 @@ public class OrderServiceImpl implements OrderService {
         order.setQuantity(request.getQuantity());
         order.setTotalAmount(totalAmount);
         order.setOrderDate(LocalDateTime.now());
+
         return orderRepository.save(order);
     }
 
     @Override
     public Order getOrderById(Long id) {
-        return orderRepository.findById(id).orElseThrow(() -> new RuntimeException("Order not found: " + id));
+        return orderRepository.findById(id)
+                .orElseThrow(() ->
+                        new OrderNotFoundException("Order not found: " + id));
     }
 
     @Override
