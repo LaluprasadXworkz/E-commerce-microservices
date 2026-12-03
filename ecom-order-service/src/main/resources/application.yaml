@@ -56,3 +56,10 @@ resilience4j:
         waitDurationInOpenState: 10s
         permittedNumberOfCallsInHalfOpenState: 2
         automaticTransitionFromOpenToHalfOpenEnabled: true
+
+  cloud:
+    openfeign:
+      client:
+        config:
+          ecom-product-service:
+            logger-level: FULL
