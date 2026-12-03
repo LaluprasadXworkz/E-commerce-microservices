@@ -2,11 +2,13 @@ package com.mypro.ecomproductservice.controller;
 
 import com.mypro.ecomproductservice.dto.ProductDto;
 import com.mypro.ecomproductservice.service.ProductService;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,6 +16,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
+@Validated
 public class ProductController {
 
     private final ProductService productService;
@@ -46,6 +49,12 @@ public class ProductController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
         productService.deleteProduct(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/stock")
+    public ResponseEntity<Void> deductStock(@PathVariable Long id, @RequestParam("quantity") @Min(value = 1, message = "Quantity must be at least 1") Long quantity) {
+        productService.deductStock(id, quantity);
         return ResponseEntity.noContent().build();
     }
 }
