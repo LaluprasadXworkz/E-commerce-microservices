@@ -1,3 +1,6 @@
+server:
+  port: 8082
+
 spring:
   application:
     name: ecom-order-service
@@ -14,30 +17,26 @@ spring:
     show-sql: true
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
 
-server:
-  port: 8082
-
-springdoc:
-  api-docs:
-    path: /v3/api-docs
-  swagger-ui:
-    path: /swagger-ui.html
-    operations-sorter: method
-    tags-sorter: alpha
-
-
-product:
-  service:
-    url: http://localhost:8081
+  cloud:
+    openfeign:
+      client:
+        config:
+          ecom-product-service:
+            connectTimeout: 2000
+            readTimeout: 3000
+            loggerLevel: basic
 
 eureka:
   client:
+    register-with-eureka: true
+    fetch-registry: true
     service-url:
       defaultZone: http://localhost:8761/eureka/
 
 resilience4j:
+
   retry:
     instances:
       productServiceRetry:
@@ -49,6 +48,7 @@ resilience4j:
   circuitbreaker:
     instances:
       productServiceCircuitBreaker:
+        registerHealthIndicator: true
         slidingWindowType: COUNT_BASED
         slidingWindowSize: 5
         minimumNumberOfCalls: 5
@@ -56,10 +56,16 @@ resilience4j:
         waitDurationInOpenState: 10s
         permittedNumberOfCallsInHalfOpenState: 2
         automaticTransitionFromOpenToHalfOpenEnabled: true
+        recordExceptions:
+          - feign.RetryableException
+          - feign.FeignException$InternalServerError
+          - feign.FeignException$BadGateway
+          - feign.FeignException$ServiceUnavailable
+          - feign.FeignException$GatewayTimeout
 
-  cloud:
-    openfeign:
-      client:
-        config:
-          ecom-product-service:
-            logger-level: FULL
+logging:
+  level:
+    com.mypro.ecomorderservice: INFO
+    com.mypro.ecomorderservice.client.ProductClient: DEBUG
+    org.springframework.cloud.openfeign: INFO
+    io.github.resilience4j: DEBUG

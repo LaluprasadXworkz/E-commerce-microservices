@@ -1,3 +1,4 @@
+
 package com.mypro.ecomorderservice.service;
 
 import com.mypro.ecomorderservice.client.ProductClient;
@@ -15,6 +16,7 @@ import feign.FeignException;
 import feign.RetryableException;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
 
@@ -24,6 +26,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
@@ -33,26 +36,32 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public Order placeOrder(CreateOrderRequest request) {
 
-        // Step 1: Fetch product details through the existing
-        // Circuit Breaker + Retry implementation.
+        // Step 1: Fetch product details through Retry + Circuit Breaker.
         ProductDto product;
 
         try {
-            product = productServiceCaller.getProductById(request.getProductId());
+            product = productServiceCaller.getProductById(
+                    request.getProductId()
+            );
 
         } catch (RetryableException ex) {
+
             throw new ProductServiceUnavailableException(
-                    "Product Service is unavailable or timed out", ex);
+                    "Product Service is unavailable or timed out", ex
+            );
 
         } catch (FeignException.NotFound ex) {
+
             throw new ProductNotFoundException(
-                    "Product not found with id: " + request.getProductId());
+                    "Product not found with id: " + request.getProductId()
+            );
 
         } catch (FeignException ex) {
 
             if (ex.status() >= 500 || ex.status() == -1) {
                 throw new ProductServiceErrorException(
-                        "Product Service returned an error", ex);
+                        "Product Service returned an error", ex
+                );
             }
 
             throw ex;
@@ -63,14 +72,12 @@ public class OrderServiceImpl implements OrderService {
                 .multiply(BigDecimal.valueOf(request.getQuantity()));
 
         // Step 3: Deduct stock from Product Service.
-        // Do not automatically retry this operation because
-        // stock deduction is a state-changing operation.
         deductProductStock(
                 request.getProductId(),
                 request.getQuantity()
         );
 
-        // Step 4: Create the order only after stock deduction succeeds.
+        // Step 4: Prepare order.
         Order order = new Order();
         order.setProductId(product.getId());
         order.setProductName(product.getProductName());
@@ -79,35 +86,63 @@ public class OrderServiceImpl implements OrderService {
         order.setTotalAmount(totalAmount);
         order.setOrderDate(LocalDateTime.now());
 
-        // Step 5: Save the order.
+        // Step 5: Save order.
         return orderRepository.save(order);
     }
 
     private void deductProductStock(Long productId, Long quantity) {
 
         try {
+
             productClient.deductStock(productId, quantity);
+
+            log.info(
+                    "Stock deducted successfully. Product ID: {}, Quantity: {}",
+                    productId,
+                    quantity
+            );
 
         } catch (RetryableException ex) {
 
+            log.error(
+                    "Stock deduction communication failure. Product ID: {}, Quantity: {}",
+                    productId,
+                    quantity,
+                    ex
+            );
+
             throw new ProductServiceUnavailableException(
-                    "Product Service is unavailable while deducting stock", ex);
+                    "Product Service is unavailable while deducting stock",
+                    ex
+            );
 
         } catch (FeignException.NotFound ex) {
 
             throw new ProductNotFoundException(
-                    "Product not found with id: " + productId);
+                    "Product not found with id: " + productId
+            );
 
         } catch (FeignException ex) {
 
             if (ex.status() == 409) {
+
                 throw new InsufficientStockException(
-                        "Insufficient stock for product: " + productId);
+                        "Insufficient stock for product: " + productId
+                );
             }
 
             if (ex.status() >= 500 || ex.status() == -1) {
+
+                log.error(
+                        "Product Service error during stock deduction. Product ID: {}",
+                        productId,
+                        ex
+                );
+
                 throw new ProductServiceErrorException(
-                        "Product Service failed while deducting stock", ex);
+                        "Product Service failed while deducting stock",
+                        ex
+                );
             }
 
             throw ex;
@@ -116,13 +151,16 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Order getOrderById(Long id) {
+
         return orderRepository.findById(id)
                 .orElseThrow(() ->
-                        new OrderNotFoundException("Order not found: " + id));
+                        new OrderNotFoundException("Order not found: " + id)
+                );
     }
 
     @Override
     public List<Order> getAllOrders() {
+
         return orderRepository.findAll();
     }
 }

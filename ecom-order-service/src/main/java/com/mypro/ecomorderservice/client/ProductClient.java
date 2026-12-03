@@ -1,3 +1,4 @@
+
 package com.mypro.ecomorderservice.client;
 
 import com.mypro.ecomorderservice.dto.ProductDto;
@@ -8,12 +9,20 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@FeignClient(name = "ecom-product-service")
+@FeignClient(
+        name = "ecom-product-service",
+        path = "/api/products"
+)
 public interface ProductClient {
 
-    @GetMapping("/api/products/{id}")
-    ProductDto getProductById(@PathVariable("id") Long id);
+    @GetMapping("/{id}")
+    ProductDto getProductById(
+            @PathVariable("id") Long id
+    );
 
-    @PatchMapping("/api/products/{id}/stock")
-    void deductStock(@PathVariable("id") Long id, @RequestParam("quantity") Long quantity);
+    @PatchMapping("/{id}/stock")
+    void deductStock(
+            @PathVariable("id") Long id,
+            @RequestParam("quantity") Long quantity
+    );
 }

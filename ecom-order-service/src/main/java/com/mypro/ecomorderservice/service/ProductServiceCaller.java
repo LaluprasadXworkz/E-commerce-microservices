@@ -1,3 +1,4 @@
+
 package com.mypro.ecomorderservice.service;
 
 import com.mypro.ecomorderservice.client.ProductClient;
@@ -19,24 +20,31 @@ public class ProductServiceCaller {
 
     private final ProductClient productClient;
 
-    @Retry(name = "productServiceRetry")
     @CircuitBreaker(
             name = "productServiceCircuitBreaker",
             fallbackMethod = "productServiceFallback"
     )
+    @Retry(name = "productServiceRetry")
     public ProductDto getProductById(Long productId) {
 
-        log.info("Calling Product Service for product ID: {}", productId);
+        log.info("Fetching product details. Product ID: {}", productId);
 
         return productClient.getProductById(productId);
     }
 
     public ProductDto productServiceFallback(
-            Long productId, Throwable ex) {
+            Long productId,
+            Throwable ex) {
 
-        log.error("Product Service call failed. Product ID: {}", productId, ex);
+        log.error(
+                "Product Service unavailable. Product ID: {}",
+                productId,
+                ex
+        );
 
         throw new ProductServiceUnavailableException(
-                "Product Service is temporarily unavailable", ex);
+                "Product Service is temporarily unavailable",
+                ex
+        );
     }
 }
