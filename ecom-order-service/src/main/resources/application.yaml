@@ -16,6 +16,13 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
+  cloud:
+    openfeign:
+      client:
+        config:
+          ecom-product-service:
+            logger-level: FULL
+
 server:
   port: 8082
 
@@ -26,7 +33,6 @@ springdoc:
     path: /swagger-ui.html
     operations-sorter: method
     tags-sorter: alpha
-
 
 product:
   service:
@@ -56,10 +62,3 @@ resilience4j:
         waitDurationInOpenState: 10s
         permittedNumberOfCallsInHalfOpenState: 2
         automaticTransitionFromOpenToHalfOpenEnabled: true
-
-  cloud:
-    openfeign:
-      client:
-        config:
-          ecom-product-service:
-            logger-level: FULL

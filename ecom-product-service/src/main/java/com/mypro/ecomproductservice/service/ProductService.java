@@ -17,4 +17,6 @@ public interface ProductService {
     void deleteProduct(Long id);
 
     void deductStock(Long productId, Long quantity);
+
+    void restoreStock(Long productId, Long quantity);
 }
