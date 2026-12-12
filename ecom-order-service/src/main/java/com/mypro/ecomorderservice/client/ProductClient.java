@@ -1,7 +1,6 @@
 package com.mypro.ecomorderservice.client;
 
 import com.mypro.ecomorderservice.dto.ProductDto;
-
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -16,4 +15,7 @@ public interface ProductClient {
 
     @PatchMapping("/api/products/{id}/stock")
     void deductStock(@PathVariable("id") Long id, @RequestParam("quantity") Long quantity);
+
+    @PatchMapping("/api/products/{id}/stock/restore")
+    void restoreStock(@PathVariable("id") Long id, @RequestParam("quantity") Long quantity);
 }
