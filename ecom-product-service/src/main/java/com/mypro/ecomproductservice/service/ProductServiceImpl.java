@@ -79,6 +79,17 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
+    @Override
+    @Transactional
+    public void restoreStock(Long productId, Long quantity) {
+        int updatedRows = productRepository.restoreStock(productId, quantity);
+        if (updatedRows == 0) {
+            throw new ProductNotFoundException(
+                    "Product not found: " + productId
+            );
+        }
+    }
+
     private ProductDto convertToDto(Product product) {
         ProductDto productDto = new ProductDto();
         productDto.setId(product.getId());

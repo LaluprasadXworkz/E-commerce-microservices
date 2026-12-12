@@ -57,4 +57,10 @@ public class ProductController {
         productService.deductStock(id, quantity);
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/{id}/stock/restore")
+    public ResponseEntity<Void> restoreStock(@PathVariable Long id, @RequestParam("quantity") @Min(value = 1, message = "Quantity must be at least 1") Long quantity) {
+        productService.restoreStock(id, quantity);
+        return ResponseEntity.noContent().build();
+    }
 }

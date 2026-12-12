@@ -33,8 +33,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public Order placeOrder(CreateOrderRequest request) {
 
-        // Step 1: Fetch product details through the existing
-        // Circuit Breaker + Retry implementation.
+
         ProductDto product;
 
         try {
@@ -58,19 +57,15 @@ public class OrderServiceImpl implements OrderService {
             throw ex;
         }
 
-        // Step 2: Calculate order amount.
         BigDecimal totalAmount = product.getPrice()
                 .multiply(BigDecimal.valueOf(request.getQuantity()));
 
-        // Step 3: Deduct stock from Product Service.
-        // Do not automatically retry this operation because
-        // stock deduction is a state-changing operation.
+
         deductProductStock(
                 request.getProductId(),
                 request.getQuantity()
         );
 
-        // Step 4: Create the order only after stock deduction succeeds.
         Order order = new Order();
         order.setProductId(product.getId());
         order.setProductName(product.getProductName());
@@ -79,7 +74,6 @@ public class OrderServiceImpl implements OrderService {
         order.setTotalAmount(totalAmount);
         order.setOrderDate(LocalDateTime.now());
 
-        // Step 5: Save the order.
         return orderRepository.save(order);
     }
 
